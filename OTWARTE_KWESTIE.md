@@ -38,7 +38,11 @@
   trenowane na wszystkich pytaniach z prawdziwych triggerów / argumentów + pytaniach z
   predykcji (jak `combined` w generative QA). Sprawdzenie 28.11 na jednym seedzie (dev):
   predykcje vs prawdziwe wejścia 74,6 vs 74,1 wszystkie argumenty, 57,7 vs 56,3 argumenty w
-  zdarzeniu. Po wyniku na dev wybieramy wersję rozwiniętą, potem 3 seedy wszystkiego od nowa.
+  zdarzeniu. Wynik 02.12 (seed 1, dev): hybryda 73,8 wszystkie argumenty, 72,6 rdzeń, 56,4
+  argumenty w zdarzeniu -- gorzej niż predykcje (74,6 / 73,2 / 57,7); test tak samo (74,0 vs
+  74,9). Decyzja: wersja rozwinięta extractive QA zostaje z `train_inputs: predicted`;
+  hybryda w extra_eqa_variants. (W generative QA hybryda naprawiała spadek pełności po
+  treningu na predykcjach; w extractive QA tego spadku nie było.)
 - Trening na predykcjach (decyzja 28.11): czy wersje rozwinięte QA nie uczą się na złych
   ekstrakcjach? Grupa `train_inputs` w planie (3 seedy): `eqa/own_current_gold` i
   `gqa/own_current_gold` -- te same wersje rozwinięte, tylko późniejsze etapy trenowane na
