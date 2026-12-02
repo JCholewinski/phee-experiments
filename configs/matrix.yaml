@@ -42,6 +42,7 @@ groups:
     seeds: [1, 2, 3]             # the improved versions, but later stages trained on gold inputs
     configs:
       - configs/eqa/own_current_gold.yaml
+      - configs/eqa/own_current_combined.yaml    # check 02.12: combined inputs, as in generative QA
       - configs/gqa/own_current_gold.yaml
   extra_eqa_variants:
     seeds: [1, 2, 3]

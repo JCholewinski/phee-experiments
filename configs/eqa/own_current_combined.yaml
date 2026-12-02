@@ -1,0 +1,7 @@
+# Improved extractive QA, stages 3 and 4 trained on combined inputs (check 02.12): every
+# question about a gold trigger / main argument plus the questions about the predictions
+# of the previous stage on the training sentences -- as train_inputs: combined in the
+# improved generative QA. Otherwise identical to own_current_predicted.
+inherit: own_base.yaml
+templates: current
+train_inputs: combined

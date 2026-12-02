@@ -34,6 +34,11 @@
   wymienione razem zwykle jednym fragmentem (17% zdarzeń z „and/or/,” w fragmencie vs 6% z
   kilkoma fragmentami). W przykładach przy kilku fragmentach subject: pierwszy (pacjent).
   Treatment bez zmian (precyzja jak u autorów).
+- Extractive QA, hybryda (sprawdzenie 02.12): `eqa/own_current_combined` -- etapy 3 i 4
+  trenowane na wszystkich pytaniach z prawdziwych triggerów / argumentów + pytaniach z
+  predykcji (jak `combined` w generative QA). Sprawdzenie 28.11 na jednym seedzie (dev):
+  predykcje vs prawdziwe wejścia 74,6 vs 74,1 wszystkie argumenty, 57,7 vs 56,3 argumenty w
+  zdarzeniu. Po wyniku na dev wybieramy wersję rozwiniętą, potem 3 seedy wszystkiego od nowa.
 - Trening na predykcjach (decyzja 28.11): czy wersje rozwinięte QA nie uczą się na złych
   ekstrakcjach? Grupa `train_inputs` w planie (3 seedy): `eqa/own_current_gold` i
   `gqa/own_current_gold` -- te same wersje rozwinięte, tylko późniejsze etapy trenowane na

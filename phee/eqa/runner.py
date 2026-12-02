@@ -23,6 +23,10 @@ Variants:
                 predicted stages 3 and 4 are trained on questions built from the
                           previous stage's predictions on the training set (the existing
                           implementation; errors of earlier stages are seen in training)
+                combined  both (as train_inputs: combined in generative QA): every
+                          question about a gold trigger / main argument plus the
+                          questions about the predictions (answers from the nearest
+                          gold event; none when no event matches); duplicates removed
 At test time questions are always built from predictions (realistic pipeline).
 
 Config (configs/eqa/*.yaml):
@@ -157,13 +161,17 @@ def _match_event_by_trigger(sample, trigger):
     return sample["events"][min(candidates)[1]] if candidates else None
 
 
-def main_training_examples(samples, templates, predicted_triggers=None):
+def main_training_examples(samples, templates, predicted_triggers=None, include_gold=False):
+    """Questions about the main arguments. predicted_triggers None: about the gold triggers;
+    otherwise about the predicted ones (answers from the nearest gold event of the type);
+    include_gold: both (train_inputs: combined)."""
     examples = []
     for index, sample in enumerate(samples):
-        if predicted_triggers is None:
-            pairs = [(event["trigger"][0], event["event_type"], event) for event in sample["events"] if event["trigger"]]
-        else:
-            pairs = [
+        pairs = []
+        if predicted_triggers is None or include_gold:
+            pairs += [(event["trigger"][0], event["event_type"], event) for event in sample["events"] if event["trigger"]]
+        if predicted_triggers is not None:
+            pairs += [
                 (trigger, trigger["event_type"], _match_event_by_trigger(sample, trigger))
                 for trigger in predicted_triggers[index]
             ]
@@ -184,18 +192,20 @@ def _match_event_by_main(sample, main):
     return sample["events"][min(candidates)[1]] if candidates else None
 
 
-def sub_training_examples(samples, templates, predicted_mains=None):
+def sub_training_examples(samples, templates, predicted_mains=None, include_gold=False):
+    """Questions about the sub-arguments, as main_training_examples."""
     examples = []
     for index, sample in enumerate(samples):
-        if predicted_mains is None:
-            pairs = [
+        pairs = []
+        if predicted_mains is None or include_gold:
+            pairs += [
                 (span, parent, event["event_type"], event)
                 for event in sample["events"]
                 for parent in SUB_LABELS_BY_PARENT
                 for span in event["args"][parent]
             ]
-        else:
-            pairs = [
+        if predicted_mains is not None:
+            pairs += [
                 (main, main["label"], main.get("event_type"), _match_event_by_main(sample, main))
                 for main in predicted_mains[index]
                 if main["label"] in SUB_LABELS_BY_PARENT
@@ -422,7 +432,10 @@ def run(config, seed, run_dir):
     tokenizer = load_tokenizer(model_config["name"])
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
     load_kwargs = model_kwargs(model_config)
-    need_train_predictions = train_inputs == "predicted"
+    if train_inputs not in ("gold", "predicted", "combined"):
+        raise ValueError(f"unknown train_inputs: {train_inputs}")
+    need_train_predictions = train_inputs in ("predicted", "combined")
+    include_gold = train_inputs == "combined"
     splits = ["dev", "test"] + (["train"] if need_train_predictions else [])
     inference = {split: {"seconds": 0.0, "peak_gpu_memory_gb": None} for split in ("dev", "test")}
 
@@ -537,8 +550,9 @@ def run(config, seed, run_dir):
     model = AutoModelForQuestionAnswering.from_pretrained(model_config["name"], **load_kwargs)
     use_types = accepts_token_type_ids(model)
     examples = main_training_examples(
-        data["train"], templates, triggers["train"] if need_train_predictions else None
+        data["train"], templates, triggers["train"] if need_train_predictions else None, include_gold
     )
+    log(f"eqa: stage 3 training questions: {len(examples)}")
     main_fallback = not examples
     if main_fallback:
         log("eqa: WARNING no main-argument training examples from predictions, using gold triggers")
@@ -573,8 +587,9 @@ def run(config, seed, run_dir):
     set_seed(seed)  # new heads are initialised with this seed
     model = AutoModelForQuestionAnswering.from_pretrained(model_config["name"], **load_kwargs)
     examples = sub_training_examples(
-        data["train"], templates, mains["train"] if need_train_predictions else None
+        data["train"], templates, mains["train"] if need_train_predictions else None, include_gold
     )
+    log(f"eqa: stage 4 training questions: {len(examples)}")
     sub_fallback = not examples
     if sub_fallback:
         log("eqa: WARNING no sub-argument training examples from predictions, using gold main arguments")
