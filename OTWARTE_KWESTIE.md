@@ -107,9 +107,10 @@ Stan na 28.10.2026, koniec sesji implementacji (przerwanej z powodu limitu kredy
     Wersja rozwinięta różniłaby się wtedy od baseline'u tylko szablonami pytań. Potrzebne są nowe
     przebiegi na 3 seedach, bo w `results/` nie ma wag modeli.
   - Do tego czasu wyniki `own_*` extractive QA nie są końcowe.
-- Extractive QA, która wersja jest rozwinięta: w pracy od 29.12 to `own_current_gold` (etapy 3-4
-  uczone na danych referencyjnych, lepsze na dev), a `matrix.yaml` i README podają jeszcze
-  `own_current_predicted`. Ujednolicić razem ze zmianą triggerów.
+- Extractive QA, uczenie etapów argumentów: ROZSTRZYGNIĘTE (30.12.2026). Wersja rozwinięta uczy się
+  na danych referencyjnych (`train_inputs: gold`, `own_current_gold`), a podczas testowania pytania
+  powstają z predykcji. `matrix.yaml` i README podają jeszcze `own_current_predicted`, poprawić
+  razem ze zmianą triggerów.
 
 Rozstrzygnięte:
 - SL i extractive QA: BioClinical ModernBERT (według autorów lepszy niż Bio-ModernBERT).
