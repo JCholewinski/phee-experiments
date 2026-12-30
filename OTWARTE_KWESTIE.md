@@ -95,7 +95,21 @@ Stan na 28.10.2026, koniec sesji implementacji (przerwanej z powodu limitu kredy
 
 ## Do decyzji
 
-(brak)
+- **Extractive QA, triggery w wersji rozwiniętej: DO ZMIANY (30.12.2026).** Nierozstrzygnięte,
+  na co. Najbardziej prawdopodobny jest powrót do sposobu z baseline'u.
+  - Stan obecny (`configs/eqa/own_base.yaml`, `trigger_mode: question`): klasyfikator typu
+    zdarzenia dla całego zdania, potem pytanie o trigger dla każdego wskazanego typu. Tak
+    policzono wszystkie zapisane przebiegi `own_*` tej metody. Baseline ma `trigger_mode: tagger`.
+  - Powody: wybór typu dla całego zdania nie jest w duchu extractive QA. Triggery są też gorsze
+    niż w baseline (dev, średnia z 3 seedów: F1 68,1 wobec 72,1, precyzja 62 wobec 72). W zdaniach
+    z ADE i PTE naraz oba typy wskazuje w 1-4 z 22 zdań, a baseline w 5-11.
+  - Powrót do baseline'u to sama konfiguracja (`trigger_mode: tagger`), kod już to obsługuje.
+    Wersja rozwinięta różniłaby się wtedy od baseline'u tylko szablonami pytań. Potrzebne są nowe
+    przebiegi na 3 seedach, bo w `results/` nie ma wag modeli.
+  - Do tego czasu wyniki `own_*` extractive QA nie są końcowe.
+- Extractive QA, która wersja jest rozwinięta: w pracy od 29.12 to `own_current_gold` (etapy 3-4
+  uczone na danych referencyjnych, lepsze na dev), a `matrix.yaml` i README podają jeszcze
+  `own_current_predicted`. Ujednolicić razem ze zmianą triggerów.
 
 Rozstrzygnięte:
 - SL i extractive QA: BioClinical ModernBERT (według autorów lepszy niż Bio-ModernBERT).

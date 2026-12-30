@@ -6,6 +6,7 @@ method: eqa
 templates: current
 train_inputs: predicted
 trigger_mode: question   # event type classifier + one trigger question per type
+                         # TO BE CHANGED (30.12.2026), see OTWARTE_KWESTIE.md, "Do decyzji"
 model:
   name: dmis-lab/biobert-base-cased-v1.1
   max_length: 384
