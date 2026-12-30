@@ -1,4 +1,5 @@
-# Error propagation in training: later stages trained on gold inputs instead.
+# Improved extractive QA (decision 30.12.2026): own questions, triggers as in the baseline,
+# argument stages trained on gold inputs. It differs from authors_baseline only in the templates.
 inherit: own_base.yaml
 templates: current
 train_inputs: gold

@@ -1,25 +1,23 @@
-# Own extractive QA pipeline: event type classifier -> trigger QA -> main-argument QA
+# Own extractive QA pipeline: trigger word tagger (as the baseline) -> main-argument QA
 # -> sub-argument QA. Same encoder and training settings as the baseline (BioBERT v1.1,
-# lr 5e-5, batch 16), so that the difference comes from the construction of the method.
+# lr 5e-5, batch 16; tagger lr 1e-5, batch 32), so that the difference comes only from the
+# questions. Until 30.12.2026 triggers were found with an event type classifier and one
+# trigger question per type (trigger_mode: question): worse triggers than the baseline.
 inherit: ../base.yaml
 method: eqa
 templates: current
 train_inputs: predicted
-trigger_mode: question   # event type classifier + one trigger question per type
-                         # TO BE CHANGED (30.12.2026), see OTWARTE_KWESTIE.md, "Do decyzji"
+trigger_mode: tagger     # decision 30.12.2026, as the baseline
 model:
   name: dmis-lab/biobert-base-cased-v1.1
   max_length: 384
   stride: 128
-event_type: {threshold: 0.5, force_one: true, max_length: 256}
-# Answers read exactly as in the baseline (the authors' rule, max. 30 tokens), so that the
-# difference comes only from the three changes: triggers (classifier + trigger question),
-# own templates, argument stages trained on predicted inputs. The trigger question uses
-# the same rule, with at least one answer (the classifier already found the event).
+# Answers read exactly as in the baseline (the authors' rule, max. 30 tokens).
 answers:
-  trigger: {max_answer_length: 8, max_spans: 2, selection: authors, min_spans: 1}
   main: {max_answer_length: 30, max_spans: 2, selection: authors}
   sub: {max_answer_length: 30, max_spans: 2, selection: authors}
 training:
   learning_rate: 5.0e-5
   batch_size: 16
+stage_training:
+  trigger: {learning_rate: 1.0e-5, batch_size: 32}

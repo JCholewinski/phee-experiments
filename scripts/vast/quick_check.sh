@@ -19,7 +19,7 @@ configs=(
   seq/authors_baseline
   seq/own_crf
   eqa/authors_baseline
-  eqa/own_current_predicted
+  eqa/own_current_gold
   gqa/authors_baseline
   gqa/own_current_combined
 )

@@ -18,7 +18,7 @@ groups:
     seeds: [1, 2, 3]
     configs:
       - configs/seq/own_crf.yaml
-      - configs/eqa/own_current_predicted.yaml
+      - configs/eqa/own_current_gold.yaml         # decision 30.12: own questions, triggers as the baseline
       - configs/gqa/own_current_combined.yaml     # free and constrained decoding inside the run
   llm:                          # greedy decoding: deterministic, one run; 0-shot and 5-shot inside
     seeds: [1]
@@ -31,6 +31,12 @@ groups:
     configs:
       - configs/llm/qwen3_8b_pool50.yaml
 
+  eqa_rerun:                    # 30.12: only extractive QA again, both versions on one machine
+    seeds: [1, 2, 3]
+    configs:
+      - configs/eqa/authors_baseline.yaml
+      - configs/eqa/own_current_gold.yaml
+
   # ---- optional: remaining variants (not part of the plan) ----
   extra_seq_heads:
     seeds: [1, 2, 3]
@@ -41,11 +47,11 @@ groups:
   train_inputs:                  # decision 28.11: does training on predicted inputs help? (in run_plan.sh)
     seeds: [1, 2, 3]             # the improved versions, but later stages trained on gold inputs
     configs:
-      - configs/eqa/own_current_gold.yaml
       - configs/gqa/own_current_gold.yaml
   extra_eqa_variants:
     seeds: [1, 2, 3]
     configs:
+      - configs/eqa/own_current_predicted.yaml   # argument stages on predicted inputs (improved version until 30.12)
       - configs/eqa/own_current_combined.yaml    # combined inputs, checked 02.12: not better than predicted
       - configs/eqa/own_authors_predicted.yaml
       - configs/eqa/own_definitions_predicted.yaml
@@ -69,13 +75,10 @@ comparison:
     b: {experiment: seq__own_crf}
   - method: Extractive QA
     a: {experiment: eqa__authors_baseline}
-    b: {experiment: eqa__own_current_predicted}
+    b: {experiment: eqa__own_current_gold}
   - method: Generative QA
     a: {experiment: gqa__authors_baseline}
     b: {experiment: gqa__own_current_combined, variant: decoding=constrained}
-  - method: "Extractive QA, improved: training on gold -> predicted inputs"
-    a: {experiment: eqa__own_current_gold}
-    b: {experiment: eqa__own_current_predicted}
   - method: "Generative QA, improved: training on gold -> combined inputs"
     a: {experiment: gqa__own_current_gold, variant: decoding=constrained}
     b: {experiment: gqa__own_current_combined, variant: decoding=constrained}

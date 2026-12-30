@@ -23,7 +23,7 @@ phee/                    kod (pakiet Pythona)
   evaluation.py          ewaluacja tekstowa (wspólna dla wszystkich metod)
   training.py            wspólna procedura treningu (early stopping, seedy, bf16)
   seq/                   sequence labeling (schematy etykiet, głowice, dekodowanie)
-  eqa/                   extractive QA (klasyfikator typu → trigger → argumenty → subargumenty)
+  eqa/                   extractive QA (trigger → argumenty → subargumenty)
   gqa/                   generative QA (etap 1, etap 2, dekodowanie ograniczone)
   llm/                   LLM zero/few-shot (prompty, BM25, vLLM)
   analysis.py            agregacja wyników po seedach
@@ -129,8 +129,9 @@ Sun i in., wersja rozwinięta, test z 50 zdaniami), potem metody trenowane (grup
 | `llm` | `qwen3_8b_authors_prompt` (baseline), `qwen3_8b` (rozwinięta): 0- i 5-shot w jednym przebiegu, deterministyczne, tylko seed 1 |
 | `llm_pool50` | `qwen3_8b_pool50`: 5-shot, przykłady z 50 losowych zdań (inne 50 dla każdego seeda) |
 | `baselines` | `seq/authors_baseline`, `eqa/authors_baseline`, `gqa/authors_baseline` |
-| `improved` | `seq/own_crf`, `eqa/own_current_predicted`, `gqa/own_current_combined` |
-| `train_inputs` | `eqa/own_current_gold`, `gqa/own_current_gold`: wersje rozwinięte QA z późniejszymi etapami trenowanymi na prawdziwych wejściach -- czy trening na predykcjach pomaga (od 28.11 w `run_plan.sh`) |
+| `improved` | `seq/own_crf`, `eqa/own_current_gold`, `gqa/own_current_combined` |
+| `eqa_rerun` | `eqa/authors_baseline`, `eqa/own_current_gold`: sama metoda ekstrakcyjna od nowa po zmianie triggerów (30.12) |
+| `train_inputs` | `gqa/own_current_gold`: wersja rozwinięta generative QA z etapem 2 trenowanym na prawdziwych wejściach -- czy trening na predykcjach pomaga (od 28.11 w `run_plan.sh`) |
 
 ### 6. Sprawdzenie wyników trybu testowego
 
@@ -272,33 +273,30 @@ dla subargumentów częstsza etykieta wygrywa).
 
 ### Extractive QA (`configs/eqa/`)
 
-Własny pipeline: klasyfikator typu zdarzenia → pytanie o trigger dla każdego typu →
-pytania o SUBJECT / TREATMENT / EFFECT dla każdego triggera → pytania o subargumenty dla
-każdego argumentu głównego. Każdy etap ma własny model i własny early stopping.
+Obie wersje (decyzja 30.12.2026): tagger triggerów → pytania o SUBJECT / TREATMENT / EFFECT dla
+każdego triggera → pytania o subargumenty dla każdego argumentu głównego. Każdy etap ma własny
+model i własny early stopping. Tagger działa jak w artykule (EEQA): pierwszemu słowu każdego
+triggera nadaje typ zdarzenia (O / ADE / PTE), a każde oznaczone słowo to trigger. Wersja
+rozwinięta różni się od baseline'u tylko szablonami pytań.
 
-Baseline autorów szuka triggerów jak w artykule (EEQA): tagger słów, który pierwszemu
-słowu każdego triggera nadaje typ zdarzenia (O / ADE / PTE); każde oznaczone słowo to
-trigger. Klasyfikatora typu zdarzenia wtedy nie ma.
-
-| Config | Triggery | Szablony | Trening etapów 3–4 |
+| Config | Triggery | Szablony | Trening etapów argumentów |
 |---|---|---|---|
 | `authors_baseline` | tagger słów (EEQA) | autorów | na danych referencyjnych |
-| `own_current_predicted` (bazowy) | pytanie | obecne | na predykcjach poprzedniego etapu |
-| `own_current_gold` | pytanie | obecne | na danych referencyjnych |
-| `own_authors_predicted` | pytanie | autorów | na predykcjach |
-| `own_definitions_predicted` | pytanie | obecne + definicja etykiety | na predykcjach |
+| `own_current_gold` (wersja rozwinięta) | tagger słów (EEQA) | obecne | na danych referencyjnych |
+| `own_current_predicted` | tagger słów (EEQA) | obecne | na predykcjach poprzedniego etapu |
+| `own_current_combined` | tagger słów (EEQA) | obecne | na danych referencyjnych i predykcjach |
+| `own_authors_predicted` | tagger słów (EEQA) | autorów | na predykcjach |
+| `own_definitions_predicted` | tagger słów (EEQA) | obecne + definicja etykiety | na predykcjach |
 
 Wybór odpowiedzi w obu wersjach jak w kodzie autorów (`selection: authors`, maks. 30
 tokenów): początek i koniec osobno powyżej wyniku „brak odpowiedzi” ([CLS]), tylko 2
 najlepszych kandydatów na pytanie, kandydat odrzucany, gdy nachodzi na fragment już
-przyjęty w zdaniu dla tego samego typu zdarzenia i roli. Wersja rozwinięta różni się od
-baseline'u tylko trzema zmianami: triggery (klasyfikator typu + pytanie o trigger),
-własne szablony pytań, trening etapów argumentów na predykcjach. Pytanie o trigger
-używa tej samej reguły, ale zawsze zwraca co najmniej jedną odpowiedź (klasyfikator już
-stwierdził, że zdarzenie tego typu jest w zdaniu), więc w zdaniu można znaleźć dwa
-zdarzenia tego samego typu. Żeby model nauczył się „braku
-odpowiedzi” przy triggerach, w treningu są też pytania o typ zdarzenia, którego w zdaniu
-nie ma.
+przyjęty w zdaniu dla tego samego typu zdarzenia i roli.
+
+Do 30.12.2026 wersja rozwinięta szukała triggerów inaczej (`trigger_mode: question`):
+klasyfikator typu zdarzenia dla całego zdania, potem pytanie o trigger dla każdego typu. Tak
+policzono przebiegi `own_*` z 2-3.12. Triggery były gorsze niż w baseline (dev F1 68,1 wobec
+72,1), więc z tego zrezygnowano. Kod tej opcji został.
 
 ### Generative QA (`configs/gqa/`)
 

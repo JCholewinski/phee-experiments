@@ -95,24 +95,17 @@ Stan na 28.10.2026, koniec sesji implementacji (przerwanej z powodu limitu kredy
 
 ## Do decyzji
 
-- **Extractive QA, triggery w wersji rozwiniętej: DO ZMIANY (30.12.2026).** Nierozstrzygnięte,
-  na co. Najbardziej prawdopodobny jest powrót do sposobu z baseline'u.
-  - Stan obecny (`configs/eqa/own_base.yaml`, `trigger_mode: question`): klasyfikator typu
-    zdarzenia dla całego zdania, potem pytanie o trigger dla każdego wskazanego typu. Tak
-    policzono wszystkie zapisane przebiegi `own_*` tej metody. Baseline ma `trigger_mode: tagger`.
-  - Powody: wybór typu dla całego zdania nie jest w duchu extractive QA. Triggery są też gorsze
-    niż w baseline (dev, średnia z 3 seedów: F1 68,1 wobec 72,1, precyzja 62 wobec 72). W zdaniach
-    z ADE i PTE naraz oba typy wskazuje w 1-4 z 22 zdań, a baseline w 5-11.
-  - Powrót do baseline'u to sama konfiguracja (`trigger_mode: tagger`), kod już to obsługuje.
-    Wersja rozwinięta różniłaby się wtedy od baseline'u tylko szablonami pytań. Potrzebne są nowe
-    przebiegi na 3 seedach, bo w `results/` nie ma wag modeli.
-  - Do tego czasu wyniki `own_*` extractive QA nie są końcowe.
-- Extractive QA, uczenie etapów argumentów: ROZSTRZYGNIĘTE (30.12.2026). Wersja rozwinięta uczy się
-  na danych referencyjnych (`train_inputs: gold`, `own_current_gold`), a podczas testowania pytania
-  powstają z predykcji. `matrix.yaml` i README podają jeszcze `own_current_predicted`, poprawić
-  razem ze zmianą triggerów.
+- Generative QA, uczenie etapu 2: hybryda (`own_current_combined`, obecnie wersja rozwinięta) czy same
+  dane referencyjne (`own_current_gold`). Dev, średnia z 3 seedów: argumenty główne 71,3 i 71,7, argumenty
+  w zdarzeniu 62,0 i 62,2. Oba warianty są policzone, decyzja nie wymaga nowych przebiegów.
 
 Rozstrzygnięte:
+- Extractive QA (decyzja 30.12.2026): wersja rozwinięta szuka triggerów jak baseline (`trigger_mode: tagger`)
+  i uczy etapy argumentów na danych referencyjnych (`own_current_gold`). Różni się od baseline'u tylko
+  szablonami pytań. Powód: klasyfikator typu dla całego zdania nie jest w duchu extractive QA, a triggery
+  były gorsze niż w baseline (dev, 3 seedy: F1 68,1 wobec 72,1, precyzja 62 wobec 72; oba typy w zdaniu
+  z ADE i PTE wskazane w 1-4 z 22 zdań, w baseline 5-11). Wyniki `own_*` tej metody z 2-3.12 są nieaktualne.
+  Do policzenia od nowa: grupa `eqa_rerun` (baseline i wersja rozwinięta, 3 seedy, jedna maszyna).
 - SL i extractive QA: BioClinical ModernBERT (według autorów lepszy niż Bio-ModernBERT).
 - Generative QA: zostaje T5Gemma (decyzja z 29.10).
 - LLM: zostają Qwen3-8B i Llama-3.1-8B.
